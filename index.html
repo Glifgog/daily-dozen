@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Dozen</title>
+<meta name="description" content="A daily letter dice puzzle. Use all 12 dice to build one small crossword.">
+<meta property="og:title" content="Daily Dozen"><meta property="og:description" content="A daily letter dice puzzle. Use all 12 dice to build one small crossword."><meta property="og:type" content="website"><meta property="og:url" content="https://glifgog.github.io/daily-dozen/"><meta property="og:image" content="https://glifgog.github.io/daily-dozen/preview.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffc93c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc93c,#1f0d2b);--ink:light-dark(#2b1039,#fff3d1);--board:light-dark(#4a1d61,#46205c);--cell:light-dark(#5d2b77,#58306f);--panel:light-dark(#fff,#3a1a4d);--line:light-dark(#2b1039,#b48fc6);--ok:#6ff0c4;--go:#ff5d73}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+main{position:relative;max-width:470px;margin:auto;padding:10px 14px 28px}
+button{font:500 15px Fredoka,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:12px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.main{background:var(--go);color:#2b1039;font-weight:700;font-size:17px}
+.row{display:flex;gap:6px}.row button{flex:1;padding:0 2px}
+[hidden]{display:none!important}
+.d{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;border:0;padding:0;min-height:0;border-radius:20%;background:#fff;color:#2b1039;font:700 21px/1 Fredoka,system-ui,sans-serif;box-shadow:inset 0 -3px 0 #d9cbe0,0 2px 0 #0004;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.d.ok{background:var(--ok);box-shadow:inset 0 -3px 0 #36b98e,0 2px 0 #0004}.sel{outline:4px solid var(--go)!important;outline-offset:1px;z-index:2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;align-items:center;gap:6px}header svg{width:40px;flex:none}h1{flex:1;margin:0;font-size:clamp(17px,5vw,21px);line-height:1.05;font-weight:700;white-space:nowrap}h1 small{display:block;font-size:13px;font-weight:500;margin-top:2px}
+header button{font-size:14px;padding:0 9px}header button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#msg{margin:6px 0;min-height:44px;font-size:15px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 100 100"><g stroke="#2b1039" stroke-width="5" stroke-linejoin="round"><rect x="34" y="8" width="54" height="54" rx="12" fill="#6ff0c4" transform="rotate(12 61 35)"/><rect x="10" y="36" width="56" height="56" rx="12" fill="#fff" transform="rotate(-8 38 64)"/></g><text x="38" y="78" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="40" fill="#2b1039" transform="rotate(-8 38 64)">12</text></symbol></svg>
+<header><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logo"/></svg><h1>Daily Dozen<small id="sub">&nbsp;</small></h1><button id="help" aria-label="Rules">?</button><button id="daily">Daily</button><button id="prac">Practice</button></header>
+<p id="msg" role="status">Getting the dice…</p>
+<style>
+#res{margin:10px 0 12px;padding:16px;border-radius:18px;background:var(--panel);text-align:center}#res.win{background:var(--ok);color:#2b1039}#res h2{margin:0 0 2px;font-size:28px;line-height:1.1}#res p{margin:0 0 12px}#res .row+.row{margin-top:6px}#res.win .row button:not(.main){background:#fff;color:#2b1039}#res:not(.win) .row button:not(.main){background:var(--bg)}
+#board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;padding:6px;background:var(--board);border-radius:18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.c{aspect-ratio:1;border-radius:7px;background:var(--cell);border:0;padding:0;min-height:0;display:block}
+#tray{display:grid;grid-template-columns:repeat(6,44px);justify-content:center;gap:8px 10px;padding:12px 0 10px}.s{width:44px;height:44px;border-radius:10px}.s:empty{border:2px dashed var(--line);opacity:.35}#tray .d{font-size:25px}
+#send{width:100%;margin-top:8px;min-height:48px}
+#ghost{position:fixed;z-index:9;pointer-events:none;width:48px;margin:-44px 0 0 -24px;font-size:26px}
+.done .d{touch-action:pan-y;cursor:default}
+</style>
+<div id="res" hidden><h2 id="rt"></h2><p id="rs"></p><div class="row"><button id="share" class="main">Share result</button><button id="sharew">Share with words</button></div><div class="row"><button id="sol">Show a 12-dice answer</button><button id="again">Keep trying</button><button id="more">Practice</button></div></div>
+<div id="board" aria-label="Board"></div>
+<div id="tray" aria-label="Dice not placed yet"></div>
+<div class="row" id="acts"><button id="undo">Undo</button><button id="center">Center</button><button id="clear">Clear</button><button id="shuf">Shuffle</button><button id="hint">Hint</button></div>
+<button id="send" class="main">Submit</button>
+<p id="stats" style="margin:18px 0 0;font-size:15px"></p><p id="priv" style="margin:10px 0 0;font-size:13px" hidden>We count plays, dice used, streaks and state anonymously.</p>
+<style>
+#fly{position:absolute;inset:0;perspective:800px;pointer-events:none;z-index:8}.cube{position:absolute;left:0;top:0;width:44px;height:44px;transform-style:preserve-3d;will-change:transform}
+.cube b{position:absolute;inset:0;display:grid;place-items:center;border-radius:9px;background:#fff;color:#2b1039;font:700 25px/1 Fredoka,system-ui,sans-serif;box-shadow:inset 0 0 0 2px #e4d8ea;backface-visibility:hidden;-webkit-backface-visibility:hidden}.cube b:nth-child(odd){background:#f6eefa}
+.rolling #tray .d{visibility:hidden}
+</style>
+<div id="fly" aria-hidden="true" hidden></div>
+</main>
+<style>
+dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padding:22px;width:min(420px,calc(100% - 28px));max-height:88vh;overflow:auto}dialog::backdrop{background:#1f0d2bb0}dialog p{margin:0 0 12px}dialog .main{width:100%}
+.ex{display:grid;grid-template-columns:repeat(5,38px);gap:3px;justify-content:center;background:var(--board);border-radius:14px;padding:10px;margin-bottom:14px}
+</style>
+<dialog id="rules"><div tabindex="-1" autofocus style="outline:0;text-align:center"><svg width="96" height="96" aria-hidden="true"><use href="#logo"/></svg><p style="font-weight:700;font-size:34px;line-height:1">Daily Dozen</p></div>
+<p><b>Use all 12 dice to build one small crossword.</b></p><div class="ex" id="ex"></div>
+<p>Every word needs at least 3 letters, and all the words must connect. They read across or down. No names or proper nouns.</p>
+<p>Drag dice to the board, or tap a die and then a space. Dice turn mint when they’re in real words.</p>
+<p><b>Stuck?</b> Submit the most dice you can use. The game remembers your best board as you play.</p>
+<p>Everyone gets the same <b>daily</b> roll, and there’s always a way to use all 12. <b>Practice</b> gives you as many extra rolls as you like, with hints.</p>
+<button id="ok" class="main">Roll the dice</button></dialog>
+<script>{
+const $=i=>document.getElementById(i),W=10,N=12;
+// The six faces of each die, in the order each puzzle lists its letters.
+const DICE='MMLLBY VFGKPP HHNNRR DFRLLW RRDLGG XKBSZN WHHTTP CCBTJD CCMTTS OIINNY AEIOUU AAEEOO'.split(' ');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const ord=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const nice=k=>new Date(ord(k)*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let P,WORDS,G,S={cur:'daily'},done=store.get('dozen-done',{}),sel=null,note='',sure='',busy=false; // done: date -> dice used
+const num=k=>ord(k)-ord(P.start)+1;
+
+function fresh(mode){
+  const day=today();let z;
+  if(mode==='daily')z=P.daily[((num(day)-1)%P.daily.length+P.daily.length)%P.daily.length];
+  else{let seen=store.get('dozen-seen',[]);if(seen.length>=P.practice.length)seen=[];const left=P.practice.map((_,i)=>i).filter(i=>!seen.includes(i)),i=left[Math.random()*left.length|0];store.set('dozen-seen',[...seen,i]);z=P.practice[i]}
+  S[mode]={mode,day,L:z[0],sol:z[1],pos:Array(N).fill(-1),order:mix([...Array(N).keys()]),hist:[],best:null,over:false,rolled:false,hints:0,seen:false}}
+function show(mode){
+  land();sel=null;note=sure='';S.cur=mode;
+  if(!S[mode]||mode==='daily'&&S[mode].day!==today())fresh(mode);
+  G=S[mode];draw();if(!G.rolled&&!$('rules').open)roll()}
+
+// Read every run of two or more dice, then find the biggest connected group made only of real words.
+function read(pos){
+  const at=new Map();pos.forEach((p,i)=>{if(p>=0)at.set(p,i)});
+  const get=(x,y)=>x<0||y<0||x>=W||y>=W?undefined:at.get(y*W+x),words=[],bad=[],good=Array(N).fill(0);
+  for(const[p]of at)for(const[dx,dy]of[[1,0],[0,1]]){let x=p%W,y=p/W|0;if(get(x-dx,y-dy)!==undefined)continue;
+    const run=[];for(let i;(i=get(x,y))!==undefined;x+=dx,y+=dy)run.push(i);
+    if(run.length<2)continue;const w=run.map(i=>G.L[i]).join(''),ok=w.length>2&&WORDS.has(w);
+    (ok?words:bad).push(w);run.forEach(i=>good[i]=ok&&good[i]>=0?1:-1)}
+  const seen=new Set();let top=[],groups=0;
+  for(const[,s]of at)if(!seen.has(s)){groups++;const q=[s],g=[];seen.add(s);
+    while(q.length){const i=q.pop(),x=pos[i]%W,y=pos[i]/W|0;g.push(i);for(const j of[get(x+1,y),get(x-1,y),get(x,y+1),get(x,y-1)])if(j!==undefined&&!seen.has(j)){seen.add(j);q.push(j)}}
+    if(g.every(i=>good[i]>0)&&g.length>top.length)top=g}
+  return{words,bad,good,top,groups,on:at.size}}
+const best=()=>G.best?G.best.filter(p=>p>=0).length:0;
+function keep(){const r=read(G.pos);if(r.top.length&&r.top.length>=best())G.best=G.pos.map((p,i)=>r.top.includes(i)?p:-1)}
+const snap=()=>{G.hist.push([...G.pos]);if(G.hist.length>200)G.hist.shift()};
+// Anonymous play counter. It stays off until COUNTER holds the web address of the script behind the stats sheet.
+// Opening the page once with #me at the end stops counting this browser.
+const COUNTER='https://script.google.com/macros/s/AKfycbwyxNRco7wiZtO8nAyGUOs5CiOPwkcMdoYDWqlRpZ3Z8Kf3qYujuHt2lPl_eBHWzHkS/exec';
+if(location.hash==='#me')store.set('dozen-me',1);
+async function tally(event){
+  if(!COUNTER||store.get('dozen-me',0))return;
+  let id=store.get('dozen-id','');if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');store.set('dozen-id',id)}
+  const data={id,game:G.mode,event};if(G.mode==='daily')data.puzzle=num(G.day);if(event!=='started'){data.dice=best();if(G.mode==='daily')data.streak=streak()}
+  let place=store.get('dozen-place',null);
+  if(place===null)try{const j=await(await fetch('https://free.freeipapi.com/api/v1/json',{signal:AbortSignal.timeout(4000)})).json();place=String((j.countryCode==='US'?j.regionName:j.countryName)||'').slice(0,40);store.set('dozen-place',place)}catch{place=''}
+  fetch(COUNTER,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({...data,place})}).catch(()=>{})}
+const streak=()=>{const has=new Set(Object.keys(done).map(ord));let n=0,d=ord(today());if(!has.has(d))d--;while(has.has(d--))n++;return n};
+function put(i,c){if(G.over||G.pos[i]===c)return;snap();const o=c<0?-1:G.pos.indexOf(c);if(o>=0)G.pos[o]=G.pos[i];G.pos[i]=c;note='';keep();if(!G.counted){G.counted=true;tally('started')}}
+function centred(pos){const on=pos.filter(p=>p>=0);if(!on.length)return pos;const xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),f=a=>Math.floor((W-1-Math.min(...a)-Math.max(...a))/2),d=f(xs)+f(ys)*W;return pos.map(p=>p<0?p:p+d)}
+// Give each letter of an answer grid to a matching die.
+function layout(sol){const pos=Array(N).fill(-1);sol.split('/').forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.')pos[[...Array(N).keys()].find(i=>pos[i]<0&&G.L[i]===ch)]=y*W+x}));return centred(pos)}
+
+function message(){
+  if(note)return note;if(busy)return'Rolling…';const r=read(G.pos),b=best();
+  if(!r.on)return'Build one crossword from these 12 dice. Words need 3 or more letters.';
+  if(r.bad.length){const l=r.bad.filter(w=>w.length>2),s=r.bad.filter(w=>w.length<3);return(l.length?`${l.join(', ')} ${l.length>1?'aren’t':'isn’t'} in the word list.`:`${s.join(', ')} ${s.length>1?'are':'is'} too short.`)+(b?` Best so far: ${b} dice.`:'')}
+  if(r.top.length===N)return'All 12 dice! Submit when you’re ready.';
+  if(r.groups>1&&r.words.length)return`Connect everything into one crossword. Best so far: ${b} dice.`;
+  return b?`${r.top.length} of 12 dice used.${b>r.top.length?` Your best is ${b}.`:''}`:'Keep going. Words need 3 or more letters.'}
+const die=(i,ok)=>`<button class="d${ok?' ok':''}${sel===i?' sel':''}" data-d="${i}" aria-label="${G.L[i]}${ok?', in a word':''}">${G.L[i]}</button>`;
+function draw(){
+  const dl=G.mode==='daily',pos=G.over&&G.seen?layout(G.sol):G.pos,r=read(pos),at=new Map(pos.map((p,i)=>[p,i])),n=best();
+  $('sub').textContent=dl?`#${num(G.day)}, ${nice(G.day)}`:'Practice';$('daily').setAttribute('aria-pressed',dl);$('prac').setAttribute('aria-pressed',!dl);$('prac').textContent=dl?'Practice':sure==='new'?'Sure?':'New roll';
+  $('board').className=G.over?'done':'';
+  $('board').innerHTML=Array.from({length:W*W},(_,c)=>at.has(c)?`<div class="c" data-c="${c}">${die(at.get(c),r.good[at.get(c)]>0)}</div>`:`<button class="c" data-c="${c}" tabindex="${sel===null?-1:0}" aria-label="Row ${(c/W|0)+1}, column ${c%W+1}, empty"></button>`).join('');
+  $('tray').innerHTML=G.order.map(i=>`<div class="s">${G.pos[i]<0?die(i):''}</div>`).join('');
+  $('msg').textContent=message();for(const k of['tray','acts','send','msg'])$(k).hidden=G.over;$('res').hidden=!G.over;
+  $('hint').hidden=dl;$('undo').disabled=!G.hist.length;$('clear').disabled=$('center').disabled=!r.on;
+  $('send').disabled=busy||!n;$('send').textContent=sure==='send'?`Yes, submit ${n} dice`:n?`Submit ${n===N?'all 12':n} dice`:'Submit';
+  if(G.over){const win=n===N;$('res').className=win?'win':'';$('rt').textContent=win?'All 12 dice!':`${n} of 12 dice used`;
+    const left=[...G.L].filter((_,i)=>G.pos[i]<0).sort().join(', ');
+    $('rs').textContent=G.seen?'Here’s one way to use all 12.':(left?`Left over: ${left}. `:'')+`Your words: ${read(G.pos).words.join(', ')}.`+(G.hints?` Hints used: ${G.hints}.`:'');
+    $('sol').hidden=win&&!G.seen;$('sol').textContent=G.seen?'Show my board':'Show a 12-dice answer';$('again').hidden=win||G.seen||G.gave;$('more').textContent=dl?'Practice':'New roll'}
+  const k=Object.keys(done).sort(),all=k.filter(x=>done[x]===N).length;const run=streak();
+  $('stats').textContent=k.length?`Dailies: ${k.length} played, all 12 dice used in ${all}. Streak: ${run} day${run===1?'':'s'}.`:'';
+  S[G.mode]=G;store.set('dozen-state',S)}
+
+// The roll: real cubes tumble in, settle on their rolled letters, then slide to the tray.
+const FACE=['','rotateY(90deg)','rotateY(180deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'],TURN=[[0,0],[0,-90],[0,-180],[0,90],[-90,0],[90,0]];
+let stop=null;const land=()=>{stop?.()};
+async function roll(){
+  G.rolled=true;if(matchMedia('(prefers-reduced-motion:reduce)').matches||!Element.prototype.animate){draw();return}
+  busy=true;const me=G;document.body.classList.add('rolling');draw();scrollTo(0,0);
+  const m=document.querySelector('main').getBoundingClientRect(),b=$('board').getBoundingClientRect(),fly=$('fly'),slots=[...$('tray').children].map(e=>e.getBoundingClientRect());fly.hidden=false;
+  const spots=mix([...Array(N).keys()]),cw=b.width/4,ch=b.height/3,rnd=(a,z)=>a+Math.random()*(z-a),anims=[];
+  fly.innerHTML=[...me.L].map((c,i)=>`<div class="cube">${[...DICE[i]].map((f,k)=>`<b style="transform:${FACE[k]} translateZ(22px)">${f}</b>`).join('')}</div>`).join('');
+  let quit=false;const ended=new Promise(r=>stop=()=>{quit=true;r()});
+  const at=(x,y,z,rz,rx,ry)=>`translate3d(${x}px,${y}px,${z}px) rotateZ(${rz}deg) rotateX(${rx}deg) rotateY(${ry}deg)`;
+  const cubes=[...fly.children].map((el,i)=>{
+    const s=spots[i],x=b.left-m.left+(s%4+.5)*cw-22+rnd(-.5,.5)*(cw-62),y=b.top-m.top+((s/4|0)+.5)*ch-22+rnd(-.5,.5)*(ch-62);
+    const[rx,ry]=TURN[DICE[i].indexOf(me.L[i])],rz=rnd(-28,28),sx=-120-rnd(0,160),sy=b.bottom-m.top+rnd(-60,120),tx=360*(1+(i%2)),ty=-360*2;
+    const f=(p,z)=>({transform:at(sx+(x-sx)*p,sy+(y-sy)*p,z,rz-200*(1-p),rx+tx*(1-p),ry+ty*(1-p))});
+    anims.push(el.animate([{...f(0,190),easing:'ease-in'},{...f(.5,0),offset:.34,easing:'ease-out'},{...f(.72,75),offset:.5,easing:'ease-in'},{...f(.89,0),offset:.68,easing:'ease-out'},{...f(.96,18),offset:.8,easing:'ease-in'},{...f(1,0),offset:1}],{duration:rnd(1150,1500),delay:i*35,fill:'both'}));
+    return{el,x,y,rz,rx,ry}});
+  const wait=t=>Promise.race([ended,new Promise(r=>setTimeout(r,t))]);
+  await wait(2350);
+  if(!quit){cubes.forEach((c,i)=>{const s=slots[me.order.indexOf(i)];anims.push(c.el.animate([{transform:at(c.x,c.y,0,c.rz,c.rx,c.ry)},{transform:at(s.left-m.left,s.top-m.top,0,0,c.rx,c.ry)}],{duration:420,delay:me.order.indexOf(i)*28,easing:'cubic-bezier(.3,0,.2,1)',fill:'both'}))});await wait(780)}
+  anims.forEach(a=>a.cancel());fly.innerHTML='';fly.hidden=true;stop=null;busy=false;document.body.classList.remove('rolling');draw()}
+
+function finish(){
+  G.pos=centred(G.best);G.best=[...G.pos];G.over=true;G.hist=[];sel=null;note=sure='';
+  if(G.mode==='daily'&&!G.gave){done[G.day]=Math.max(done[G.day]||0,best());store.set('dozen-done',done)}
+  if(!G.gave){tally(G.sent?'improved':'finished');G.sent=true}
+  draw();scrollTo(0,0)}
+$('send').onclick=()=>{if(best()<N&&sure!=='send'){sure='send';note=`Your best board uses ${best()} of 12 dice. Submit it, or keep trying?`;draw()}else finish()};
+
+// Sharing. The plain result shows only the shape, so it gives nothing away.
+function text(words){
+  const n=best(),on=G.pos.filter(p=>p>=0),xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),at=new Map(G.pos.map((p,i)=>[p,i]));let o=`Daily Dozen ${G.mode==='daily'?`#${num(G.day)}, ${nice(G.day)}`:'practice'}: ${n===N?'all 12 dice!':`${n} of 12 dice`}${G.hints?` (${G.hints} hint${G.hints>1?'s':''})`:''}`;
+  for(let y=Math.min(...ys);y<=Math.max(...ys);y++){o+='\n';for(let x=Math.min(...xs);x<=Math.max(...xs);x++){const i=at.get(y*W+x);o+=words?i===undefined?'・':String.fromCharCode(G.L.charCodeAt(i)+0xFEE0):i===undefined?'⬜':'🟪'}}
+  if(words)o+='\n'+read(G.pos).words.join(', ');
+  return o+(location.hostname.endsWith('.github.io')?'\n'+location.origin+location.pathname:'')}
+async function send(btn,words){
+  const t=text(words),old=btn.dataset.t||=btn.textContent;let r='Copied';
+  try{if(!navigator.share||!matchMedia('(pointer:coarse)').matches)throw 0;await navigator.share({text:t});return}catch(e){if(e?.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();if(!document.execCommand('copy'))r='Copy blocked';a.remove()}
+  btn.textContent=r;setTimeout(()=>btn.textContent=old,1600)}
+$('share').onclick=e=>send(e.currentTarget,false);$('sharew').onclick=e=>send(e.currentTarget,true);
+
+// Tap and drag share one pointer path; the keyboard uses click.
+let drag=null;
+const hit=(x,y)=>{const e=document.elementFromPoint(x,y);return{d:e?.closest('[data-d]')?.dataset.d,c:e?.closest('#board [data-c]')?.dataset.c,tray:!!e?.closest('#tray')}};
+function drop(i,h){if(h.c!==undefined)put(i,+h.c);else if(h.tray)put(i,-1)}
+function tap(id,h){sure='';note='';if(G.over)return;if(id!==null){if(sel!==null&&sel!==id&&G.pos[id]>=0){drop(sel,{c:G.pos[id]});sel=null}else sel=sel===id?null:id}else if(sel!==null){drop(sel,h);sel=null}}
+document.addEventListener('pointerdown',e=>{
+  if(busy){land();return}if(!e.isPrimary||e.button||!G||G.over)return;const el=e.target.closest('main [data-d],#board [data-c],#tray');if(!el)return;
+  const id=el.dataset.d!==undefined?+el.dataset.d:null;drag={id,x:e.clientX,y:e.clientY,g:null,p:e.pointerId};if(el.hasPointerCapture?.(e.pointerId))el.releasePointerCapture(e.pointerId)});
+addEventListener('pointermove',e=>{
+  if(!drag||drag.id===null||e.pointerId!==drag.p)return;
+  if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;const s=document.querySelector(`main [data-d="${drag.id}"]`);drag.g=s.cloneNode(true);drag.g.id='ghost';drag.g.removeAttribute('data-d');s.style.opacity=.25;document.body.append(drag.g)}
+  drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px'});
+const lift=e=>{
+  if(!drag||e.pointerId!==drag.p)return;const d=drag;drag=null;d.g?.remove();
+  if(e.type==='pointercancel'){if(d.g)draw();return}
+  if(d.g){sel=null;sure=note='';const y=e.clientY-20,h=hit(e.clientX,y);drop(d.id,h.c!==undefined||h.tray?h:hit(e.clientX,e.clientY))}else if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)tap(d.id,hit(e.clientX,e.clientY));else return;draw()};
+addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+document.addEventListener('click',e=>{if(e.detail||busy)return;const el=e.target.closest('main [data-d],#board [data-c]');if(!el||G.over)return;const s=el.dataset;tap(s.d!==undefined?+s.d:null,{c:s.c});draw();document.querySelector(s.d!==undefined?`main [data-d="${s.d}"]`:`[data-c="${s.c}"]`)?.focus()});
+
+const act=f=>()=>{if(busy)return;sel=null;note=sure='';f();draw()};
+$('undo').onclick=act(()=>{const h=G.hist.pop();if(h)G.pos=h});
+$('center').onclick=act(()=>{snap();G.pos=centred(G.pos);keep()});
+$('clear').onclick=act(()=>{snap();G.pos=Array(N).fill(-1)});
+$('shuf').onclick=act(()=>{G.order=mix(G.order)});
+$('hint').onclick=act(()=>{const p=G.pos;G.pos=layout(G.sol);const w=read(G.pos).words.sort((a,b)=>b.length-a.length);G.pos=p;
+  if(G.hints<w.length)note=`One 12-dice answer uses ${w[G.hints++]}.`;else note='You’ve seen every word in that answer: '+w.join(', ')+'.'});
+$('daily').onclick=()=>{if(P&&(G.mode!=='daily'||G.day!==today()))show('daily')};
+$('prac').onclick=()=>{if(!P||busy)return;if(G.mode==='daily'){show('practice');return}
+  if(!G.over&&G.pos.some(p=>p>=0)&&sure!=='new'){sure='new';note='This ends your current practice roll. Tap Sure? to roll again.';draw();return}S.practice=null;show('practice')};
+$('more').onclick=()=>{if(G.mode==='practice'||S.practice?.over)S.practice=null;show('practice')};
+$('sol').onclick=()=>{G.seen=!G.seen;G.gave=true;draw()};
+$('again').onclick=()=>{G.over=false;note='Keep trying. A better board replaces today’s result.';if(G.mode==='practice')note='Keep trying.';draw()};
+$('help').onclick=()=>{land();$('rules').showModal()};$('ok').onclick=()=>$('rules').close();
+$('rules').onclose=()=>{store.set('dozen-rules',1);if(G&&!G.rolled)roll()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!busy&&G.mode==='daily'&&G.day!==today()&&(G.over||!G.hist.length))show('daily')});
+$('ex').innerHTML=['..M..','.CAPE','..P..','..L..','HOE..'].map(r=>[...r].map(c=>c==='.'?'<div class="c"></div>':`<span class="d ok">${c}</span>`).join('')).join('');
+
+const hot=window.claude?.hot;
+async function load(){
+  try{const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()},[p,w]=await Promise.all([get('puzzles.json'),get('words.json')]);P=p;WORDS=new Set(w.join(' ').split(' '))}
+  catch{$('msg').innerHTML='The dice didn’t load. Check your connection. <button id="retry">Try again</button>';$('retry').onclick=()=>{$('msg').textContent='Getting the dice…';load()};return}
+  $('priv').hidden=!COUNTER;const first=!store.get('dozen-rules',0);if(first)$('rules').showModal();show(S.cur==='practice'?'practice':'daily')}
+const start=d=>{S=d?.S??store.get('dozen-state',S);load()};
+hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
