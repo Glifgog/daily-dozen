@@ -184,6 +184,7 @@ function text(words){
   const n=best(),on=n?G.pos.filter(p=>p>=0):[],xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),at=new Map(G.pos.map((p,i)=>[p,i]));let o=`Daily Dozen ${G.mode==='daily'?`#${num(G.day)}, ${nice(G.day)}`:'practice'}: ${n===N?'all 12 dice!':`${n} of 12 dice`}${G.hints?` (${G.hints} hint${G.hints>1?'s':''})`:''}`;
   if(n)for(let y=Math.min(...ys);y<=Math.max(...ys);y++){o+='\n';for(let x=Math.min(...xs);x<=Math.max(...xs);x++){const i=at.get(y*W+x);o+=words?i===undefined?'・':String.fromCharCode(G.L.charCodeAt(i)+0xFEE0):i===undefined?'⬜':'🟪'}}
   if(words&&n)o+='\n'+read(G.pos).words.join(', ');
+  if(G.mode==='daily'){const p=streak(),t=streak(N),l=[p>1?`Streak: ${p} days`:'',t>1?`All 12 dice: ${t} days in a row`:''].filter(Boolean);if(l.length)o+='\n'+l.join('\n')} // from 2 days up
   return o+(location.hostname.endsWith('.github.io')?'\n'+location.origin+location.pathname:'')}
 async function send(btn,words){
   const t=text(words),old=btn.dataset.t||=btn.textContent;let r='Copied';
