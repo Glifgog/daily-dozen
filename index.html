@@ -38,7 +38,7 @@ header button{font-size:14px;padding:0 9px}header button[aria-pressed=true]{back
 #ghost{position:fixed;z-index:9;pointer-events:none;width:48px;margin:-44px 0 0 -24px;font-size:26px}
 .done .d{touch-action:pan-y;cursor:default}
 </style>
-<div id="res" hidden><h2 id="rt"></h2><p id="rs"></p><div class="row"><button id="share" class="main">Share result</button><button id="sharew">Share with words</button></div><div class="row"><button id="sol">Show a 12-dice answer</button><button id="again">Keep trying</button><button id="more">Practice</button></div></div>
+<div id="res" hidden><h2 id="rt"></h2><p id="rs"></p><div class="row"><button id="share" class="main">Share result</button><button id="sharew">Share with words</button></div><p id="spoil" role="status" style="margin:8px 0 2px;font-weight:500" hidden>This shows your words. Anyone who hasn’t played today’s puzzle will see an answer.</p><div class="row"><button id="sol">Show a 12-dice answer</button><button id="again">Keep trying</button><button id="more">Practice</button></div></div>
 <div id="board" aria-label="Board"></div>
 <div id="tray" aria-label="Dice not placed yet"></div>
 <div class="row" id="acts"><button id="undo">Undo</button><button id="center">Center</button><button id="clear">Clear</button><button id="shuf">Shuffle</button><button id="hint">Hint</button></div>
@@ -80,7 +80,7 @@ function fresh(mode){
   else{let seen=store.get('dozen-seen',[]);if(seen.length>=P.practice.length)seen=[];const left=P.practice.map((_,i)=>i).filter(i=>!seen.includes(i)),i=left[Math.random()*left.length|0];store.set('dozen-seen',[...seen,i]);z=P.practice[i]}
   S[mode]={mode,day,L:z[0],sol:z[1],pos:Array(N).fill(-1),order:mix([...Array(N).keys()]),hist:[],best:null,over:false,rolled:false,hints:0,seen:false}}
 function show(mode){
-  land();sel=null;note=sure='';S.cur=mode;
+  land();disarm();sel=null;note=sure='';S.cur=mode;
   if(!S[mode]||mode==='daily'&&S[mode].day!==today())fresh(mode);
   G=S[mode];draw();if(!G.rolled&&!$('rules').open)roll()}
 
@@ -182,7 +182,10 @@ async function send(btn,words){
   try{if(!navigator.share||!matchMedia('(pointer:coarse)').matches)throw 0;await navigator.share({text:t});return}catch(e){if(e?.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();if(!document.execCommand('copy'))r='Copy blocked';a.remove()}
   btn.textContent=r;setTimeout(()=>btn.textContent=old,1600)}
-$('share').onclick=e=>send(e.currentTarget,false);$('sharew').onclick=e=>send(e.currentTarget,true);
+$('share').onclick=e=>{disarm();send(e.currentTarget,false)};
+// Sharing a daily's words takes a second tap, since it gives an answer away.
+let armed=0;const disarm=()=>{clearTimeout(armed);armed=0;$('spoil').hidden=true;$('sharew').textContent='Share with words';$('sharew').classList.remove('main')};
+$('sharew').onclick=e=>{const b=e.currentTarget;if(G.mode==='daily'&&!armed){b.dataset.t='Share with words';b.textContent='Tap again to share';b.classList.add('main');$('spoil').hidden=false;armed=setTimeout(disarm,8000);return}disarm();send(b,true)};
 
 // Tap and drag share one pointer path; the keyboard uses click.
 let drag=null;
