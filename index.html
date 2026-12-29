@@ -59,7 +59,7 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
 <p><b>Use all 12 dice to build one small crossword.</b></p><div class="ex" id="ex"></div>
 <p>Every word needs at least 3 letters, and all the words must connect. They read across or down. No names or proper nouns.</p>
 <p>Drag dice to the board, or tap a die and then a space. Dice turn mint when they’re in real words.</p>
-<p><b>Stuck?</b> Submit the most dice you can use. The game remembers your best board as you play. Submitting the daily ends your game for that day.</p>
+<p><b>Stuck?</b> Submit the most dice you can use. The game remembers your best board as you play. Submitting the daily ends your game for that day. If you don’t submit, it ends at midnight and your best board is saved.</p>
 <p>Everyone gets the same <b>daily</b> roll, and there’s always a way to use all 12. <b>Practice</b> gives you as many extra rolls as you like, with hints.</p>
 <button id="ok" class="main">Roll the dice</button></dialog>
 <script>{
@@ -81,7 +81,8 @@ function fresh(mode){
   S[mode]={mode,day,L:z[0],sol:z[1],pos:Array(N).fill(-1),order:mix([...Array(N).keys()]),hist:[],best:null,over:false,rolled:false,hints:0}}
 function show(mode){
   land();disarm();sel=null;note=sure='';S.cur=mode;
-  if(!S[mode]||mode==='daily'&&S[mode].day!==today())fresh(mode);
+  const ended=rollover();if(mode==='daily')note=ended;
+  if(!S[mode])fresh(mode);
   G=S[mode];draw();if(!G.rolled&&!$('rules').open)roll()}
 
 // Read every run of two or more dice, then find the biggest connected group made only of real words.
@@ -111,7 +112,14 @@ async function tally(event){
   let place=store.get('dozen-place',null);
   if(place===null)try{const j=await(await fetch('https://free.freeipapi.com/api/v1/json',{signal:AbortSignal.timeout(4000)})).json();place=String((j.countryCode==='US'?j.regionName:j.countryName)||'').slice(0,40);store.set('dozen-place',place)}catch{place=''}
   fetch(COUNTER,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({...data,place})}).catch(()=>{})}
-const streak=()=>{const has=new Set(Object.keys(done).map(ord));let n=0,d=ord(today());if(!has.has(d))d--;while(has.has(d--))n++;return n};
+// Days in a row, up to today, with at least min dice. Today only breaks a streak once it is finished.
+const streak=(min=0)=>{const got=new Map(Object.entries(done).map(([k,v])=>[ord(k),v]));let n=0,d=ord(today());if(!got.has(d))d--;while(got.get(d--)>=min)n++;return n};
+const longest=min=>{const days=Object.keys(done).filter(k=>done[k]>=min).map(ord).sort((a,b)=>a-b);let top=0,n=0,last;for(const d of days){n=d===last+1?n+1:1;last=d;top=Math.max(top,n)}return top};
+// A daily left open ends at midnight: its best board is saved on this device, and the new day starts.
+function rollover(){
+  const o=S.daily;if(!o||o.day===today())return'';S.daily=null;if(o.over)return'';
+  const n=o.best?o.best.filter(p=>p>=0).length:0;if(!n)return'';
+  done[o.day]=Math.max(done[o.day]||0,n);store.set('dozen-done',done);return`Your ${nice(o.day)} puzzle ended at midnight. Your best board, ${n} of 12 dice, was saved.`}
 function put(i,c){if(G.over||G.pos[i]===c)return;snap();const o=c<0?-1:G.pos.indexOf(c);if(o>=0)G.pos[o]=G.pos[i];G.pos[i]=c;note='';keep();if(!G.counted){G.counted=true;tally('started')}}
 function centred(pos){const on=pos.filter(p=>p>=0);if(!on.length)return pos;const xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),f=a=>Math.floor((W-1-Math.min(...a)-Math.max(...a))/2),d=f(xs)+f(ys)*W;return pos.map(p=>p<0?p:p+d)}
 // Give each letter of an answer grid to a matching die.
@@ -138,8 +146,8 @@ function draw(){
     const left=[...G.L].filter((_,i)=>G.pos[i]<0).sort().join(', ');
     $('rs').textContent=(left?`Left over: ${left}. `:'')+(n?`Your words: ${read(G.pos).words.join(', ')}.`:'')+(G.hints?` Hints used: ${G.hints}.`:'');
     $('again').hidden=win||dl;$('sharew').hidden=!n;$('more').textContent=dl?'Practice':'New roll'}
-  const k=Object.keys(done).sort(),all=k.filter(x=>done[x]===N).length;const run=streak();
-  $('stats').textContent=k.length?`Dailies: ${k.length} played, all 12 dice used in ${all}. Streak: ${run} day${run===1?'':'s'}.`:'';
+  const k=Object.keys(done).length,all=Object.values(done).filter(x=>x===N).length,days=x=>`${x} day${x===1?'':'s'}`;
+  $('stats').innerHTML=k?`Dailies played: ${k}. Streak: ${days(streak())}.<br>All 12 dice: ${all}. Streak: ${days(streak(N))}, best ${longest(N)}.`:'';
   S[G.mode]=G;store.set('dozen-state',S)}
 
 // The roll: real cubes tumble in, settle on their rolled letters, then slide to the tray.
@@ -220,7 +228,8 @@ $('more').onclick=()=>{if(G.mode==='practice'||S.practice?.over)S.practice=null;
 $('again').onclick=()=>{G.over=false;note='Keep trying.';draw()};
 $('help').onclick=()=>{land();$('rules').showModal()};$('ok').onclick=()=>$('rules').close();
 $('rules').onclose=()=>{store.set('dozen-rules',1);if(G&&!G.rolled)roll()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!busy&&G.mode==='daily'&&G.day!==today()&&(G.over||!G.hist.length))show('daily')});
+const tick=()=>{if(document.hidden||!G||busy||drag||$('rules').open||G.mode!=='daily'||G.day===today())return;show('daily')};
+document.addEventListener('visibilitychange',tick);setInterval(()=>{if(G&&!G.over)tick()},15000);
 $('ex').innerHTML=['..M..','.CAPE','..P..','..L..','HOE..'].map(r=>[...r].map(c=>c==='.'?'<div class="c"></div>':`<span class="d ok">${c}</span>`).join('')).join('');
 
 const hot=window.claude?.hot;
