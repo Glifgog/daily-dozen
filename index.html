@@ -34,7 +34,7 @@ header button{font-size:14px;padding:0 9px}header button[aria-pressed=true]{back
 #board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;padding:6px;background:var(--board);border-radius:18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .c{aspect-ratio:1;border-radius:7px;background:var(--cell);border:0;padding:0;min-height:0;display:block}
 #tray{display:grid;grid-template-columns:repeat(6,44px);justify-content:center;gap:8px 10px;padding:12px 0 10px}.s{width:44px;height:44px;border-radius:10px}.s:empty{border:2px dashed var(--line);opacity:.35}#tray .d{font-size:25px}
-#send{width:100%;margin-top:8px;min-height:48px}
+#end{margin-top:28px}#end button{min-height:48px}
 #ghost{position:fixed;z-index:9;pointer-events:none;width:48px;margin:-44px 0 0 -24px;font-size:26px}
 .done .d{touch-action:pan-y;cursor:default}
 </style>
@@ -42,7 +42,7 @@ header button{font-size:14px;padding:0 9px}header button[aria-pressed=true]{back
 <div id="board" aria-label="Board"></div>
 <div id="tray" aria-label="Dice not placed yet"></div>
 <div class="row" id="acts"><button id="undo">Undo</button><button id="center">Center</button><button id="clear">Clear</button><button id="shuf">Shuffle</button><button id="hint">Hint</button></div>
-<button id="send" class="main">Submit</button>
+<div class="row" id="end"><button id="stay" hidden>Keep playing</button><button id="send" class="main">Submit</button></div>
 <p id="stats" style="margin:18px 0 0;font-size:15px"></p><p id="priv" style="margin:10px 0 0;font-size:13px" hidden>We count plays, dice used, streaks and state anonymously.</p>
 <style>
 #fly{position:absolute;inset:0;perspective:800px;pointer-events:none;z-index:8}.cube{position:absolute;left:0;top:0;width:44px;height:44px;transform-style:preserve-3d;will-change:transform}
@@ -139,9 +139,9 @@ function draw(){
   $('board').className=G.over?'done':'';
   $('board').innerHTML=Array.from({length:W*W},(_,c)=>at.has(c)?`<div class="c" data-c="${c}">${die(at.get(c),r.good[at.get(c)]>0)}</div>`:`<button class="c" data-c="${c}" tabindex="${sel===null?-1:0}" aria-label="Row ${(c/W|0)+1}, column ${c%W+1}, empty"></button>`).join('');
   $('tray').innerHTML=G.order.map(i=>`<div class="s">${G.pos[i]<0?die(i):''}</div>`).join('');
-  $('msg').textContent=message();for(const k of['tray','acts','send','msg'])$(k).hidden=G.over;$('res').hidden=!G.over;
+  $('msg').textContent=message();for(const k of['tray','acts','end','msg'])$(k).hidden=G.over;$('res').hidden=!G.over;
   $('hint').hidden=dl;$('undo').disabled=!G.hist.length;$('clear').disabled=$('center').disabled=!r.on;
-  $('send').disabled=busy||!n&&!dl;$('send').className=n||sure==='send'||!dl?'main':'';$('send').textContent=sure==='send'?dl?'Yes, end my game':`Yes, submit ${n} dice`:n?`Submit ${n===N?'all 12':n} dice`:dl?'End today’s game':'Submit';
+  $('stay').hidden=sure!=='send';$('send').disabled=busy||!n&&!dl;$('send').className=n||sure==='send'||!dl?'main':'';$('send').textContent=sure==='send'?dl?'Yes, end my game':`Yes, submit ${n} dice`:n?`Submit ${n===N?'all 12':n} dice`:dl?'End today’s game':'Submit';
   if(G.over){const win=n===N;$('res').className=win?'win':'';$('rt').textContent=win?'All 12 dice!':`${n} of 12 dice used`;
     const left=[...G.L].filter((_,i)=>G.pos[i]<0).sort().join(', ');
     $('rs').textContent=(left?`Left over: ${left}. `:'')+(n?`Your words: ${read(G.pos).words.join(', ')}.`:'')+(G.hints?` Hints used: ${G.hints}.`:'');
@@ -177,7 +177,9 @@ function finish(){
   if(G.mode==='daily'){done[G.day]=Math.max(done[G.day]||0,best());store.set('dozen-done',done)}
   tally(G.sent?'improved':'finished');G.sent=true;
   draw();scrollTo(0,0)}
-$('send').onclick=()=>{if(best()<N&&sure!=='send'){sure='send';note=(best()?`Your best board uses ${best()} of 12 dice. `:'You haven’t made a word yet. ')+(G.mode==='daily'?'This ends your game for today, and you can’t change it.':'Submit it, or keep trying?');draw()}else finish()};
+// Fewer than 12 dice needs a second tap, and a quick double tap doesn't count as one.
+let asked=0;$('stay').onclick=()=>{sure=note='';draw()};
+$('send').onclick=()=>{if(sure==='send'&&performance.now()-asked<700)return;if(best()<N&&sure!=='send'){sure='send';asked=performance.now();note=(best()?`Your best board uses ${best()} of 12 dice. `:'You haven’t made a word yet. ')+(G.mode==='daily'?'This ends your game for today, and you can’t change it.':'Submit it, or keep trying?');draw()}else finish()};
 
 // Sharing. The plain result shows only the shape, so it gives nothing away.
 function text(words){
