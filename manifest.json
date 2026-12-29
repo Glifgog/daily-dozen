@@ -1,1 +1,1 @@
-{"name":"Daily Dozen","short_name":"Daily Dozen","start_url":"./","scope":"./","display":"standalone","background_color":"#ffc93c","theme_color":"#ffc93c","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Daily Dozen","short_name":"Daily Dozen","start_url":"./","scope":"./","display":"standalone","background_color":"#ffc93c","theme_color":"#ffc93c","icons":[{"src":"icon.png?v=2","sizes":"512x512","type":"image/png"}]}
