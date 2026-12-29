@@ -30,7 +30,7 @@ header button{font-size:14px;padding:0 9px}header button[aria-pressed=true]{back
 <header><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#logo"/></svg><h1>Daily Dozen<small id="sub">&nbsp;</small></h1><button id="help" aria-label="Rules">?</button><button id="daily">Daily</button><button id="prac">Practice</button></header>
 <p id="msg" role="status">Getting the dice…</p>
 <style>
-#res{margin:10px 0 12px;padding:16px;border-radius:18px;background:var(--panel);text-align:center}#res.win{background:var(--ok);color:#2b1039}#res h2{margin:0 0 2px;font-size:28px;line-height:1.1}#res p{margin:0 0 12px}#res .row+.row{margin-top:6px}#res.win .row button:not(.main){background:#fff;color:#2b1039}#res:not(.win) .row button:not(.main){background:var(--bg)}
+#res{margin:10px 0 12px;padding:16px;border-radius:18px;background:var(--panel);text-align:center}#res.win{background:var(--ok);color:#2b1039}#res h2{margin:0 0 2px;font-size:28px;line-height:1.1}#res p{margin:0 0 12px}#res .row~.row{margin-top:6px}#res.win .row button:not(.main){background:#fff;color:#2b1039}#res:not(.win) .row button:not(.main){background:var(--bg)}
 #board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;padding:6px;background:var(--board);border-radius:18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .c{aspect-ratio:1;border-radius:7px;background:var(--cell);border:0;padding:0;min-height:0;display:block}
 #tray{display:grid;grid-template-columns:repeat(6,44px);justify-content:center;gap:8px 10px;padding:12px 0 10px}.s{width:44px;height:44px;border-radius:10px}.s:empty{border:2px dashed var(--line);opacity:.35}#tray .d{font-size:25px}
