@@ -38,7 +38,7 @@ header button{font-size:14px;padding:0 9px}header button[aria-pressed=true]{back
 #ghost{position:fixed;z-index:9;pointer-events:none;width:48px;margin:-44px 0 0 -24px;font-size:26px}
 .done .d{touch-action:pan-y;cursor:default}
 </style>
-<div id="res" hidden><h2 id="rt"></h2><p id="rs"></p><div class="row"><button id="share" class="main">Share result</button><button id="sharew">Share with words</button></div><p id="spoil" role="status" style="margin:8px 0 2px;font-weight:500" hidden>This shows your words. Anyone who hasn’t played today’s puzzle will see an answer.</p><div class="row"><button id="sol">Show a 12-dice answer</button><button id="again">Keep trying</button><button id="more">Practice</button></div></div>
+<div id="res" hidden><h2 id="rt"></h2><p id="rs"></p><div class="row"><button id="share" class="main">Share result</button><button id="sharew">Share with words</button></div><p id="spoil" role="status" style="margin:8px 0 2px;font-weight:500" hidden>This shows your words. Anyone who hasn’t played today’s puzzle will see an answer.</p><div class="row"><button id="again">Keep trying</button><button id="more">Practice</button></div></div>
 <div id="board" aria-label="Board"></div>
 <div id="tray" aria-label="Dice not placed yet"></div>
 <div class="row" id="acts"><button id="undo">Undo</button><button id="center">Center</button><button id="clear">Clear</button><button id="shuf">Shuffle</button><button id="hint">Hint</button></div>
@@ -59,7 +59,7 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
 <p><b>Use all 12 dice to build one small crossword.</b></p><div class="ex" id="ex"></div>
 <p>Every word needs at least 3 letters, and all the words must connect. They read across or down. No names or proper nouns.</p>
 <p>Drag dice to the board, or tap a die and then a space. Dice turn mint when they’re in real words.</p>
-<p><b>Stuck?</b> Submit the most dice you can use. The game remembers your best board as you play.</p>
+<p><b>Stuck?</b> Submit the most dice you can use. The game remembers your best board as you play. Submitting the daily ends your game for that day.</p>
 <p>Everyone gets the same <b>daily</b> roll, and there’s always a way to use all 12. <b>Practice</b> gives you as many extra rolls as you like, with hints.</p>
 <button id="ok" class="main">Roll the dice</button></dialog>
 <script>{
@@ -78,7 +78,7 @@ function fresh(mode){
   const day=today();let z;
   if(mode==='daily')z=P.daily[((num(day)-1)%P.daily.length+P.daily.length)%P.daily.length];
   else{let seen=store.get('dozen-seen',[]);if(seen.length>=P.practice.length)seen=[];const left=P.practice.map((_,i)=>i).filter(i=>!seen.includes(i)),i=left[Math.random()*left.length|0];store.set('dozen-seen',[...seen,i]);z=P.practice[i]}
-  S[mode]={mode,day,L:z[0],sol:z[1],pos:Array(N).fill(-1),order:mix([...Array(N).keys()]),hist:[],best:null,over:false,rolled:false,hints:0,seen:false}}
+  S[mode]={mode,day,L:z[0],sol:z[1],pos:Array(N).fill(-1),order:mix([...Array(N).keys()]),hist:[],best:null,over:false,rolled:false,hints:0}}
 function show(mode){
   land();disarm();sel=null;note=sure='';S.cur=mode;
   if(!S[mode]||mode==='daily'&&S[mode].day!==today())fresh(mode);
@@ -126,18 +126,18 @@ function message(){
   return b?`${r.top.length} of 12 dice used.${b>r.top.length?` Your best is ${b}.`:''}`:'Keep going. Words need 3 or more letters.'}
 const die=(i,ok)=>`<button class="d${ok?' ok':''}${sel===i?' sel':''}" data-d="${i}" aria-label="${G.L[i]}${ok?', in a word':''}">${G.L[i]}</button>`;
 function draw(){
-  const dl=G.mode==='daily',pos=G.over&&G.seen?layout(G.sol):G.pos,r=read(pos),at=new Map(pos.map((p,i)=>[p,i])),n=best();
+  const dl=G.mode==='daily',pos=G.pos,r=read(pos),at=new Map(pos.map((p,i)=>[p,i])),n=best();
   $('sub').textContent=dl?`#${num(G.day)}, ${nice(G.day)}`:'Practice';$('daily').setAttribute('aria-pressed',dl);$('prac').setAttribute('aria-pressed',!dl);$('prac').textContent=dl?'Practice':sure==='new'?'Sure?':'New roll';
   $('board').className=G.over?'done':'';
   $('board').innerHTML=Array.from({length:W*W},(_,c)=>at.has(c)?`<div class="c" data-c="${c}">${die(at.get(c),r.good[at.get(c)]>0)}</div>`:`<button class="c" data-c="${c}" tabindex="${sel===null?-1:0}" aria-label="Row ${(c/W|0)+1}, column ${c%W+1}, empty"></button>`).join('');
   $('tray').innerHTML=G.order.map(i=>`<div class="s">${G.pos[i]<0?die(i):''}</div>`).join('');
   $('msg').textContent=message();for(const k of['tray','acts','send','msg'])$(k).hidden=G.over;$('res').hidden=!G.over;
   $('hint').hidden=dl;$('undo').disabled=!G.hist.length;$('clear').disabled=$('center').disabled=!r.on;
-  $('send').disabled=busy||!n;$('send').textContent=sure==='send'?`Yes, submit ${n} dice`:n?`Submit ${n===N?'all 12':n} dice`:'Submit';
+  $('send').disabled=busy||!n&&!dl;$('send').className=n||sure==='send'||!dl?'main':'';$('send').textContent=sure==='send'?dl?'Yes, end my game':`Yes, submit ${n} dice`:n?`Submit ${n===N?'all 12':n} dice`:dl?'End today’s game':'Submit';
   if(G.over){const win=n===N;$('res').className=win?'win':'';$('rt').textContent=win?'All 12 dice!':`${n} of 12 dice used`;
     const left=[...G.L].filter((_,i)=>G.pos[i]<0).sort().join(', ');
-    $('rs').textContent=G.seen?'Here’s one way to use all 12.':(left?`Left over: ${left}. `:'')+`Your words: ${read(G.pos).words.join(', ')}.`+(G.hints?` Hints used: ${G.hints}.`:'');
-    $('sol').hidden=win&&!G.seen;$('sol').textContent=G.seen?'Show my board':'Show a 12-dice answer';$('again').hidden=win||G.seen||G.gave;$('more').textContent=dl?'Practice':'New roll'}
+    $('rs').textContent=(left?`Left over: ${left}. `:'')+(n?`Your words: ${read(G.pos).words.join(', ')}.`:'')+(G.hints?` Hints used: ${G.hints}.`:'');
+    $('again').hidden=win||dl;$('sharew').hidden=!n;$('more').textContent=dl?'Practice':'New roll'}
   const k=Object.keys(done).sort(),all=k.filter(x=>done[x]===N).length;const run=streak();
   $('stats').textContent=k.length?`Dailies: ${k.length} played, all 12 dice used in ${all}. Streak: ${run} day${run===1?'':'s'}.`:'';
   S[G.mode]=G;store.set('dozen-state',S)}
@@ -165,17 +165,17 @@ async function roll(){
   anims.forEach(a=>a.cancel());fly.innerHTML='';fly.hidden=true;stop=null;busy=false;document.body.classList.remove('rolling');draw()}
 
 function finish(){
-  G.pos=centred(G.best);G.best=[...G.pos];G.over=true;G.hist=[];sel=null;note=sure='';
-  if(G.mode==='daily'&&!G.gave){done[G.day]=Math.max(done[G.day]||0,best());store.set('dozen-done',done)}
-  if(!G.gave){tally(G.sent?'improved':'finished');G.sent=true}
+  G.pos=centred(G.best||Array(N).fill(-1));G.best=[...G.pos];G.over=true;G.hist=[];sel=null;note=sure='';
+  if(G.mode==='daily'){done[G.day]=Math.max(done[G.day]||0,best());store.set('dozen-done',done)}
+  tally(G.sent?'improved':'finished');G.sent=true;
   draw();scrollTo(0,0)}
-$('send').onclick=()=>{if(best()<N&&sure!=='send'){sure='send';note=`Your best board uses ${best()} of 12 dice. Submit it, or keep trying?`;draw()}else finish()};
+$('send').onclick=()=>{if(best()<N&&sure!=='send'){sure='send';note=(best()?`Your best board uses ${best()} of 12 dice. `:'You haven’t made a word yet. ')+(G.mode==='daily'?'This ends your game for today, and you can’t change it.':'Submit it, or keep trying?');draw()}else finish()};
 
 // Sharing. The plain result shows only the shape, so it gives nothing away.
 function text(words){
-  const n=best(),on=G.pos.filter(p=>p>=0),xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),at=new Map(G.pos.map((p,i)=>[p,i]));let o=`Daily Dozen ${G.mode==='daily'?`#${num(G.day)}, ${nice(G.day)}`:'practice'}: ${n===N?'all 12 dice!':`${n} of 12 dice`}${G.hints?` (${G.hints} hint${G.hints>1?'s':''})`:''}`;
-  for(let y=Math.min(...ys);y<=Math.max(...ys);y++){o+='\n';for(let x=Math.min(...xs);x<=Math.max(...xs);x++){const i=at.get(y*W+x);o+=words?i===undefined?'・':String.fromCharCode(G.L.charCodeAt(i)+0xFEE0):i===undefined?'⬜':'🟪'}}
-  if(words)o+='\n'+read(G.pos).words.join(', ');
+  const n=best(),on=n?G.pos.filter(p=>p>=0):[],xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),at=new Map(G.pos.map((p,i)=>[p,i]));let o=`Daily Dozen ${G.mode==='daily'?`#${num(G.day)}, ${nice(G.day)}`:'practice'}: ${n===N?'all 12 dice!':`${n} of 12 dice`}${G.hints?` (${G.hints} hint${G.hints>1?'s':''})`:''}`;
+  if(n)for(let y=Math.min(...ys);y<=Math.max(...ys);y++){o+='\n';for(let x=Math.min(...xs);x<=Math.max(...xs);x++){const i=at.get(y*W+x);o+=words?i===undefined?'・':String.fromCharCode(G.L.charCodeAt(i)+0xFEE0):i===undefined?'⬜':'🟪'}}
+  if(words&&n)o+='\n'+read(G.pos).words.join(', ');
   return o+(location.hostname.endsWith('.github.io')?'\n'+location.origin+location.pathname:'')}
 async function send(btn,words){
   const t=text(words),old=btn.dataset.t||=btn.textContent;let r='Copied';
@@ -217,8 +217,7 @@ $('daily').onclick=()=>{if(P&&(G.mode!=='daily'||G.day!==today()))show('daily')}
 $('prac').onclick=()=>{if(!P||busy)return;if(G.mode==='daily'){show('practice');return}
   if(!G.over&&G.pos.some(p=>p>=0)&&sure!=='new'){sure='new';note='This ends your current practice roll. Tap Sure? to roll again.';draw();return}S.practice=null;show('practice')};
 $('more').onclick=()=>{if(G.mode==='practice'||S.practice?.over)S.practice=null;show('practice')};
-$('sol').onclick=()=>{G.seen=!G.seen;G.gave=true;draw()};
-$('again').onclick=()=>{G.over=false;note='Keep trying. A better board replaces today’s result.';if(G.mode==='practice')note='Keep trying.';draw()};
+$('again').onclick=()=>{G.over=false;note='Keep trying.';draw()};
 $('help').onclick=()=>{land();$('rules').showModal()};$('ok').onclick=()=>$('rules').close();
 $('rules').onclose=()=>{store.set('dozen-rules',1);if(G&&!G.rolled)roll()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&!busy&&G.mode==='daily'&&G.day!==today()&&(G.over||!G.hist.length))show('daily')});
