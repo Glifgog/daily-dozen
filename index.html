@@ -183,12 +183,13 @@ $('send').onclick=()=>{if(sure==='send'&&performance.now()-asked<700)return;if(b
 
 // Sharing. The plain result shows only the shape, so it gives nothing away.
 function text(words){
-  const n=best(),on=n?G.pos.filter(p=>p>=0):[],xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),at=new Map(G.pos.map((p,i)=>[p,i]));let o=`Daily Dozen ${G.mode==='daily'?`#${num(G.day)}, ${nice(G.day)}`:'practice'}: ${n===N?'all 12 dice!':`${n} of 12 dice`}${G.hints?` (${G.hints} hint${G.hints>1?'s':''})`:''}`;
+  const n=best(),on=n?G.pos.filter(p=>p>=0):[],xs=on.map(p=>p%W),ys=on.map(p=>p/W|0),at=new Map(G.pos.map((p,i)=>[p,i])),t=G.mode==='daily'?streak(N):0;
+  // One line: dice used, then the run of days with all 12 dice (left out at zero)
+  let o=`Daily Dozen${G.mode==='daily'?'':' practice'}: ${n}/12${t?`, ${t}-day streak`:''}${G.hints?` (${G.hints} hint${G.hints>1?'s':''})`:''}`;
   if(n){const x0=Math.min(...xs),y0=Math.min(...ys);let grid=[];for(let y=y0;y<=Math.max(...ys);y++){grid.push([]);for(let x=x0;x<=Math.max(...xs);x++){const i=at.get(y*W+x);grid.at(-1).push(words?i===undefined?'・':String.fromCharCode(G.L.charCodeAt(i)+0xFEE0):i===undefined?'⬜':'🟪')}}
     if(!words&&grid.length>grid[0].length)grid=grid[0].map((_,x)=>grid.map(l=>l[x])); // turn a tall shape on its side to save lines
     o+='\n'+grid.map(l=>l.join('')).join('\n')}
   if(words&&n)o+='\n'+read(G.pos).words.join(', ');
-  if(G.mode==='daily'){const p=streak(),t=streak(N),l=[p>1?`Streak: ${p} days`:'',t>1?`${p>1?'all':'All'} 12 dice: ${t} in a row`:''].filter(Boolean);if(l.length)o+='\n'+l.join(', ')} // from 2 days up
   return o+(location.hostname.endsWith('.github.io')?'\n'+location.origin+location.pathname:'')}
 async function send(btn,words){
   const t=text(words),old=btn.dataset.t||=btn.textContent;let r='Copied';
